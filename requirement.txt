@@ -8,6 +8,7 @@ werkzeug
 dotenv
 pytest
 pytest-asyncio
+itsdangerous
 
 # Financial Data & APIs
 yfinance
