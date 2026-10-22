@@ -7,6 +7,7 @@ from pathlib import Path
 
 from app.cache.redis import RedisService
 from app.services.market_data.normalization import load_instrument_registry, resolve_instrument, tradingview_chart_symbol
+from app.services.market_data.models import is_current_trend_metadata, is_usable_price
 from app.services.news import get_instrument_news, get_market_news
 from app.core.security import get_current_user
 from app.database.repositories.watchlists import check_watchlist_item, list_watchlist_items
@@ -24,16 +25,25 @@ async def index(request: Request):
     stocks = []
     for symbol, change in scores.items():
         metadata = await redis.get_trending_metadata(symbol) or {}
+        if (
+            not is_current_trend_metadata(metadata)
+            or not is_usable_price(metadata.get("price"))
+        ):
+            continue
         stocks.append({
             "symbol": symbol,
             "name": names.get(symbol, symbol),
             "price": metadata.get("price"),
             "change": metadata.get("change"),
-            "price_change": metadata.get("change_percent", float(change)),
+            "price_change": (
+                float(metadata["change_percent"])
+                if metadata.get("change_percent") is not None
+                else None
+            ),
             "as_of": metadata.get("as_of"),
             "data_status": metadata.get("status", "unavailable"),
         })
-    stocks.sort(key=lambda item: abs(item["price_change"]), reverse=True)
+    stocks.sort(key=lambda item: abs(item["price_change"]) if item["price_change"] is not None else -1, reverse=True)
     news_page = await get_market_news(redis, 0)
     user = get_current_user(request)
     return templates.TemplateResponse(

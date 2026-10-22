@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from app.cache.redis import RedisService
 from app.routers.dependencies import get_redis
 from app.services.news import get_market_news
+from app.services.market_data.models import is_current_trend_metadata, is_usable_price
 
 router = APIRouter(prefix="/api", tags=["market"])
 
@@ -23,16 +24,19 @@ async def market_updates(
     for symbol, change in scores.items():
         metadata = await redis.get_trending_metadata(symbol) or {}
         percentage = metadata.get("change_percent")
-        if percentage is None:
-            percentage = change
-        stocks.append({
-            "symbol": symbol,
-            "name": names.get(symbol, symbol),
-            "price": metadata.get("price"),
-            "change": metadata.get("change"),
-            "price_change": round(float(percentage), 2),
-            "as_of": metadata.get("as_of"),
-        })
-    stocks.sort(key=lambda item: abs(item["price_change"]), reverse=True)
+        if (
+            is_current_trend_metadata(metadata)
+            and is_usable_price(metadata.get("price"))
+        ):
+            stocks.append({
+                "symbol": symbol,
+                "name": names.get(symbol, symbol),
+                "price": metadata.get("price"),
+                "change": metadata.get("change"),
+                "price_change": round(float(percentage), 2) if percentage is not None else None,
+                "as_of": metadata.get("as_of"),
+            })
+        
+    stocks.sort(key=lambda item: abs(item["price_change"]) if item["price_change"] is not None else -1, reverse=True)
 
     return {"stocks": stocks[offset:offset + limit]}
