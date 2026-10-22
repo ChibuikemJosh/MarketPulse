@@ -10,7 +10,7 @@ from datetime import date, datetime, timezone
 from app.cache.redis import RedisService
 from app.core import config
 from app.services.market_data.base import MarketDataProvider
-from app.services.market_data.models import Candle, Instrument, ProviderFailure, Quote
+from app.services.market_data.models import Candle, Instrument, ProviderFailure, Quote, normalize_quote
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +98,10 @@ class MarketDataOrchestrator:
             cached = await self._read_cache(cache_key)
             if cached is not None:
                 try:
-                    return _cached_quote(cached["data"])
+                    cached_quote = normalize_quote(_cached_quote(cached["data"]))
+                    if cached_quote is not None:
+                        return cached_quote
+                    logger.warning("Ignoring unusable quote cache for %s", instrument.instrument_id)
                 except (KeyError, TypeError, ValueError):
                     logger.warning("Ignoring malformed quote cache for %s", instrument.instrument_id)
             failure = await self._read_failure("quote", instrument.instrument_id, provider.name)
@@ -107,8 +110,11 @@ class MarketDataOrchestrator:
                 continue
             result = await self._call_with_retry(provider.name, provider.quote, instrument)
             if isinstance(result, Quote):
-                await self._write_cache(cache_key, provider.name, result, config.PROVIDER_CACHE_TTL_SECONDS)
-                return result
+                normalized = normalize_quote(result)
+                if normalized is not None:
+                    await self._write_cache(cache_key, provider.name, normalized, config.PROVIDER_CACHE_TTL_SECONDS)
+                    return normalized
+                result = ProviderFailure(provider.name, "quote", "Provider returned an unusable price", retryable=False)
             if isinstance(result, ProviderFailure):
                 failures.append(result)
                 await self._handle_failure(provider, result, "quote", instrument.instrument_id)

@@ -2,7 +2,10 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+import math
 from typing import Any
+
+TREND_METADATA_MAX_AGE_SECONDS = 1200
 
 
 @dataclass(frozen=True)
@@ -58,6 +61,65 @@ class Quote:
     change_percent: float | None = None
     volume: float | None = None
     as_of: datetime | None = None
+
+
+def is_usable_price(value: Any) -> bool:
+    """Return whether a value can represent a positive traded price."""
+    try:
+        return math.isfinite(float(value)) and float(value) > 0
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+def normalize_quote(quote: Quote) -> Quote | None:
+    """Validate a quote and derive change values only from compatible fields."""
+    if not is_usable_price(quote.price):
+        return None
+
+    previous_close = quote.previous_close if is_usable_price(quote.previous_close) else None
+    try:
+        change = quote.change if quote.change is not None and math.isfinite(float(quote.change)) else None
+    except (TypeError, ValueError, OverflowError):
+        change = None
+    try:
+        change_percent = (
+            quote.change_percent
+            if quote.change_percent is not None and math.isfinite(float(quote.change_percent))
+            else None
+        )
+    except (TypeError, ValueError, OverflowError):
+        change_percent = None
+    price = float(quote.price)
+    if previous_close is not None:
+        change = price - float(previous_close)
+        change_percent = change / float(previous_close) * 100
+
+    return Quote(
+        symbol=quote.symbol,
+        price=price,
+        previous_close=float(previous_close) if previous_close is not None else None,
+        change=change,
+        change_percent=change_percent,
+        volume=quote.volume,
+        as_of=quote.as_of,
+    )
+
+
+def is_current_trend_metadata(metadata: dict[str, Any], now: datetime | None = None) -> bool:
+    """Require a successful refresh record within the trend refresh window."""
+    if metadata.get("status") != "ok" or metadata.get("is_stale", True):
+        return False
+    updated_at = metadata.get("updated_at")
+    if not isinstance(updated_at, str):
+        return False
+    try:
+        refreshed_at = datetime.fromisoformat(updated_at.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if refreshed_at.tzinfo is None:
+        refreshed_at = refreshed_at.replace(tzinfo=timezone.utc)
+    current_time = now or datetime.now(timezone.utc)
+    return 0 <= (current_time - refreshed_at).total_seconds() <= TREND_METADATA_MAX_AGE_SECONDS
 
 
 @dataclass(frozen=True)
