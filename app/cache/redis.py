@@ -109,6 +109,9 @@ class RedisService:
     async def update_trending_score(self, symbol: str, change_pct: float) -> None:
         await self.redis.hset(self.KEY_TRENDING_SCORES, symbol.upper(), str(change_pct))
 
+    async def delete_trending_score(self, symbol: str) -> None:
+        await self.redis.hdel(self.KEY_TRENDING_SCORES, symbol.upper())
+
     async def update_trending_metadata(self, symbol: str, metadata: dict[str, Any]) -> None:
         """Store provider and freshness details for one trend value."""
         await self.redis.hset(self.KEY_TRENDING_METADATA, symbol.upper(), json.dumps(metadata, default=str))
