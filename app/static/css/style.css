@@ -197,6 +197,14 @@ form { overflow: visible; }
     border-radius: 50px;
     padding: 10px 24px;
     font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-height: 38px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    box-sizing: border-box;
 }
 
 /* Animation for new rows */
@@ -222,20 +230,38 @@ form { overflow: visible; }
 }
 
 .nav-icon-link,
+.mobile-theme-toggle,
 .mobile-nav-button {
-    color: #dbeafe;
+    appearance: none;
+    -webkit-appearance: none;
+    color: #ffffff;
     background: transparent;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 38px;
+    height: 38px;
     min-width: 38px;
     min-height: 38px;
+    padding: 0;
+    border: 0;
+    flex: 0 0 38px;
+    flex-shrink: 0;
     border-radius: 9px;
     text-decoration: none;
+    cursor: pointer;
 }
 .theme-icon { width: 1.1rem; height: 1.1rem; display: block; }
 .nav-icon-link:hover,
+.mobile-theme-toggle:hover,
 .mobile-nav-button:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.nav-icon-link:focus-visible,
+.mobile-theme-toggle:focus-visible,
+.mobile-nav-button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.9);
+}
+.nav-actions { flex: 0 0 auto; }
 .mobile-news-link { display: flex; gap: 8px; flex-wrap: wrap; }
 
 html.dark-mode body { background: #111827; color: #e5e7eb; }
@@ -468,7 +494,19 @@ html.dark-mode .chart-unavailable {
 .google-logo { width: 18px; height: 18px; flex: 0 0 auto; }
 
 /* ====== SIGN OUT ====== */
-.nav-signout-btn { border-radius: 50px; padding: 10px 24px; font-weight: 600; }
+.nav-signout-btn {
+    border-radius: 50px;
+    padding: 10px 24px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-height: 38px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
 html:not(.dark-mode) .nav-signout-btn { border-color: #fca5a5; color: #dc2626; }
 html:not(.dark-mode) .nav-signout-btn:hover { background: rgba(220,38,38,0.06); border-color: #ef4444; }
 html.dark-mode .nav-signout-btn { border-color: #7f1d1d; color: #fca5a5; }
@@ -479,7 +517,7 @@ html.dark-mode .nav-signout-btn:hover { background: rgba(239,68,68,0.1); border-
 .watchlist-empty-state i.bi { font-size: 2.5rem; display: block; margin-bottom: 12px; }
 
 @media (max-width: 575.98px) {
-    .text-main, .text-blue { font-size: 0.95rem; }
+    .text-main, .text-blue { font-size: 1rem; }
     .logo-box { width: 28px; height: 28px; margin-right: 6px; }
     .logo-icon { font-size: 1rem; }
     .my-header .nav-signout-btn,

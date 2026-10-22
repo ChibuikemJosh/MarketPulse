@@ -22,10 +22,6 @@
             </div>
             <span class="text-main">market</span><span class="text-blue">pulse</span>
         </a>
-        <button type="button" id="mobileThemeToggle" class="mobile-theme-toggle d-md-none" aria-label="Toggle theme" title="Toggle theme">
-            <svg class="theme-icon theme-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.5 8.5 0 1 0 20.4 15.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-
         <div class="my-search-form">
             <form action="/quote" method="GET" autocomplete="off" style="position: relative;">
                 <i class="bi bi-search search-icon"></i>
@@ -35,7 +31,7 @@
             </form>
         </div>
 
-        <div class="d-flex align-items-center">
+        <div class="nav-actions d-flex align-items-center">
             <div class="d-none d-md-flex align-items-center gap-2 me-3">
                 <a href="/" class="text-decoration-none small fw-semibold opacity-75">Dashboard</a>
                 <a href="/watchlist" class="text-decoration-none small fw-semibold opacity-75">Watchlist</a>
@@ -52,6 +48,9 @@
                 {% else %}
                     <a href="/login" class="nav-signup-btn btn btn-primary btn-sm px-3 fw-bold">Sign In</a>
                 {% endif %}
+                <button type="button" id="mobileThemeToggle" class="mobile-theme-toggle d-md-none" aria-label="Toggle theme" title="Toggle theme">
+                    <svg class="theme-icon theme-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.5 8.5 0 1 0 20.4 15.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
                 <button type="button" id="mobileNavToggle" class="mobile-nav-button d-md-none" aria-label="Open navigation" aria-controls="mobileNavMenu" aria-expanded="false"><i class="bi bi-list"></i></button>
             </div>
         </div>
