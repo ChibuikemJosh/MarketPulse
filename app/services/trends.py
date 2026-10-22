@@ -39,9 +39,14 @@ async def _refresh_one(
         try:
             quote = await orchestrator.quote(instrument)
             if isinstance(quote, ProviderFailure):
+                await redis.delete_trending_score(instrument.symbol)
                 await redis.update_trending_metadata(instrument.symbol, {
                     "status": "error",
                     "is_stale": True,
+                    "price": None,
+                    "previous_close": None,
+                    "change": None,
+                    "change_percent": None,
                     "provider": quote.provider,
                     "error": quote.message,
                     "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -51,6 +56,8 @@ async def _refresh_one(
             change = _change_percent(quote.price, quote.previous_close, quote.change_percent)
             if change is not None:
                 await redis.update_trending_score(instrument.symbol, round(change, 2))
+            else:
+                await redis.delete_trending_score(instrument.symbol)
             await redis.update_trending_metadata(instrument.symbol, {
                 "status": "ok",
                 "is_stale": False,
@@ -67,9 +74,14 @@ async def _refresh_one(
                 await redis.set_cached_name(instrument.symbol, fallback_name)
         except Exception:
             logger.error("Failed to refresh trend for %s", instrument.symbol, exc_info=True)
+            await redis.delete_trending_score(instrument.symbol)
             await redis.update_trending_metadata(instrument.symbol, {
                 "status": "error",
                 "is_stale": True,
+                "price": None,
+                "previous_close": None,
+                "change": None,
+                "change_percent": None,
                 "provider": "orchestrator",
                 "error": "Unexpected refresh failure",
                 "updated_at": datetime.now(timezone.utc).isoformat(),
