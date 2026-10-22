@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from app.services.market_data.graph import aggregate_candles, candle_points, line_points, prepare_line_points, simplify_line
-from app.services.market_data.models import Candle, Instrument, ProviderFailure, Quote
+from app.services.market_data.models import Candle, Instrument, ProviderFailure, Quote, normalize_quote
 from app.services.market_data.normalization import load_instrument_registry, resolve_instrument, tradingview_chart_symbol
 from app.services.market_data.orchestrator import MarketDataOrchestrator
 
@@ -18,6 +18,21 @@ def test_provider_symbol_mapping_preserves_exchange_identity():
     assert brk.provider_symbol("yfinance") == "BRK-B"
     assert resolve_instrument("NASDAQ:AAPL", registry).symbol == "AAPL"
     assert tradingview_chart_symbol(registry["AAPL"]) == "NASDAQ:AAPL"
+
+
+def test_quote_normalization_rejects_invalid_prices_and_recalculates_change():
+    assert normalize_quote(Quote("AAPL", price=0)) is None
+    quote = normalize_quote(Quote("AAPL", price=110, previous_close=100, change=999, change_percent=999))
+    assert quote is not None
+    assert quote.change == 10
+    assert quote.change_percent == 10
+
+
+def test_quote_normalization_preserves_unavailable_change():
+    quote = normalize_quote(Quote("AAPL", price=110))
+    assert quote is not None
+    assert quote.change is None
+    assert quote.change_percent is None
 
 
 def test_graph_reducer_supports_line_and_candle_points():
