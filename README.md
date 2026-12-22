@@ -1,47 +1,58 @@
-# 📈 MarketPulse AI
+# MarketPulse
 
-**MarketPulse AI** is a next-generation financial intelligence platform. It transcends traditional dashboards by combining real-time global market data with an advanced AI analyst powered by **Gemini 1.5 Flash**. The platform doesn't just show you numbers; it synthesizes news sentiment, historical price action, and user-specific financial goals to provide actionable investment reasoning.
+MarketPulse is a market-data and portfolio-oriented web application. The current implementation uses Python's FastAPI, server-rendered Jinja templates, SQLite for accounts and watchlists, and Redis for market caching and click-event queuing. Its current scope is market discovery, quote/chart views, news, account sessions, and personal watchlists.
 
----
+This README describes the `main` branch. See [docs](docs/README.md) for architecture, implementation, API, frontend, version-control, delivery, and roadmap documentation.
 
-## 🧠 AI Analyst & Intelligence
+## Current features
 
-MarketPulse features a **Dual-Core AI Strategy** to provide context-aware financial advice:
+- Dashboard with cached trending instruments and market news.
+- Instrument search and quote pages, with normalized quote and historical candle/graph APIs.
+- Provider orchestration and fallback for supported market data providers, including TradingView, yfinance, Massive, and Tiingo when configured.
+- Market and instrument news routes backed by Finnhub integration.
+- Local username/password and optional Google OAuth sign-in using signed sessions.
+- Authenticated personal watchlists and interaction-based click tracking.
+- Redis-backed market cache, refresh coordination, and queued click persistence.
 
-* **Contextual Stock Analysis (Quote Mode):** When viewing a specific asset, the AI automatically ingests:
-    * **Finnhub Real-time News:** Summarized into key market catalysts.
-    * **Trend Synthesis:** 7-day and 30-day performance analysis from `yfinance`.
-    * **Investment Guardrails:** Personalized Buy/Hold/Sell logic based on your target ROI and investment capital.
-* **General Financial Reasoning (Global Mode):** A router-based chat system that handles general inquiries about Taxes, Forex, Crypto, and Macroeconomics without needing specific asset data.
-* **Hybrid Prediction Engine:** Blends qualitative news sentiment with quantitative historical patterns to forecast short-term and long-term volatility.
+Options chains, order execution, brokerage connections, forex and crypto product coverage, community posts/media, public portfolios, AI-generated analysis, and recommendation feeds are not implemented features of this branch. They are product directions described in the roadmap.
 
----
+## Requirements
 
-## 🚀 Key Features
+- Python 3.10 or newer (the source uses modern union type syntax).
+- Redis available at `REDIS_URL` (defaults to `redis://localhost:6379`).
+- API credentials for optional external providers. Market data availability depends on provider coverage, credentials, rate limits, and network access.
 
-* **Real-Time Global Tracking:** Multi-market synchronization (US, Nigeria, Europe) using the TradingView Screener API.
-* **Personalized Discovery:** A search engine powered by `rapidfuzz` and a custom **Exponential Decay Algorithm** that ranks assets based on your interaction history.
-* **Live AI Sidekick:** A persistent, collapsible chat panel that remains "market-aware" as you navigate different assets.
-* **Hybrid Data Fetching:** A triple-layer fallback system (TradingView -> Finnhub -> yfinance) ensuring zero-downtime data availability.
+## Local setup
 
----
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+source venv .venv/Scripts/activate
+pip install -r requirement.txt
+$env:SECRET_KEY = "replace-with-a-random-local-secret"
+uvicorn app.main:app --reload
+```
 
-## 🛠️ Tech Stack (The "Free" Tier Powerhouse)
+Start Redis separately before launching the app. The application initializes its SQLite tables on startup; the default database path is `marketpulse.db` in the working directory. Configure `REDIS_URL` and, as needed, `DB_PATH`, `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `SESSION_SAME_SITE`, `SESSION_MAX_AGE`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `FINNHUB_API_KEY`, `ALPHA_VANTAGE_API_KEY`, `MASSIVE_API_KEY` (or `POLYGON_API_KEY`), and `TIINGO_API_KEY` in the environment. Do not commit secrets. See [configuration notes](docs/technical.md#configuration).
 
-* **Reasoning Engine:** Google Gemini 1.5 Flash (API)
-* **Financial Data:** Finnhub API (News & Sentiment), yfinance (Historical Price)
-* **Market Monitoring:** TradingView Screener API
-* **Backend:** Python (FastAPI) & SQLite (Personalized Click-stream Data)
-* **Frontend:** JavaScript (AJAX/Fetch for non-blocking AI chat) & Chart.js
+Open `http://localhost:8000/`. FastAPI's interactive API schema is at `/docs`; the basic liveness endpoint is `/health`.
 
----
+## Project layout
 
-## 📦 Setup & Installation
+```text
+app/       FastAPI application, routers, services, templates, static assets, persistence, cache
+ tests/    Existing pytest suites
+ docs/     Project and implementation documentation
+```
 
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/ChibuikemJosh/MarketPulse.git](https://github.com/ChibuikemJosh/MarketPulse.git)
-   cd MarketPulse
+## Verification
 
-⚠️ Financial Disclaimer
-For Educational Purposes Only. All AI-generated suggestions, Buy/Hold/Sell recommendations, and price predictions are probabilistic outputs. MarketPulse does NOT provide certified financial advice. Trading involves high risk. The developers are not liable for financial losses incurred through the use of this software
+Run the existing suite with `pytest` when making a change. Provider-backed functionality may depend on local Redis and external service availability; see the test setup and individual tests for their requirements.
+
+## Product direction
+
+The intended evolution is toward a trader and investor community with richer market analysis, public/private portfolios, user discovery, profiles, and user-created posts with images, screenshots, and video. Options, exchanges, forex, and crypto are possible later product areas. These are plans, not claims about current functionality. A dedicated `react_frontend_migration` branch is intended for a staged migration from Jinja to React; see [roadmap](docs/roadmap.md).
+
+## Financial notice
+
+Market data and software outputs are informational. MarketPulse does not currently provide personalized or certified financial advice, and this repository does not establish that data is suitable for trading decisions.
