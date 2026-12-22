@@ -17,10 +17,10 @@ A vector database is also premature until there is a defined embedding use case,
 ## Suggested sequence
 
 1. Stabilize API contracts and observability; select deployment and CI/CD foundations.
-2. Migrate the frontend incrementally on `react_frontend_migration` while preserving current market, news, auth, and watchlist behavior.
-3. Design community identity, portfolio privacy, and moderation/security rules before public profiles or user content.
-4. Add relational domain models and migrations, then portfolio sharing and user discovery.
-5. Add image/media storage and posts with moderation, upload limits, and access controls; consider video after operational needs are clear.
+2. Redesign and migrate the frontend incrementally on `react_frontend_migration`.
+3. Build user profiles and user search.
+4. Add view-only public portfolios with per-user control over what is shared.
+5. Make posts and trade snapshots the center of the first community release, with media storage, moderation, upload limits, and access controls. Consider video after operational needs are clear.
 6. Expand instrument classes and analysis based on data-provider coverage and user demand; evaluate personalization with explicit metrics.
 
 No step should be treated as a commitment to broker execution. Trading options and other instruments would require a separate product, provider, security, and regulatory review.
