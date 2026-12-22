@@ -27,7 +27,6 @@ Options chains, order execution, brokerage connections, forex and crypto product
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-source venv .venv/Scripts/activate
 pip install -r requirement.txt
 $env:SECRET_KEY = "replace-with-a-random-local-secret"
 uvicorn app.main:app --reload
@@ -51,7 +50,7 @@ Run the existing suite with `pytest` when making a change. Provider-backed funct
 
 ## Product direction
 
-The intended evolution is toward a trader and investor community with richer market analysis, public/private portfolios, user discovery, profiles, and user-created posts with images, screenshots, and video. Options, exchanges, forex, and crypto are possible later product areas. These are plans, not claims about current functionality. A dedicated `react_frontend_migration` branch is intended for a staged migration from Jinja to React; see [roadmap](docs/roadmap.md).
+The planned community sequence is user profiles and search, then posts with trade snapshots, then opt-in public portfolios with user-controlled sharing. A React frontend redesign is planned on `react_frontend_migration`. Richer market analysis and later options, exchange, forex, and crypto support are also under consideration. These are plans, not current features; see the [roadmap](docs/roadmap.md).
 
 ## Financial notice
 
