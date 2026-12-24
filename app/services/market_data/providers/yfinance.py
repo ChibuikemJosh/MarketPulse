@@ -8,6 +8,7 @@ import yfinance as yf
 
 from app.services.market_data.base import LiveMarketDataProvider
 from app.services.market_data.models import Candle, Instrument, ProviderFailure, Quote
+from app.services.market_data.providers.scope import is_nigerian
 
 logger = logging.getLogger(__name__)
 # yfinance logs expected missing-symbol messages at error level. Provider
@@ -29,6 +30,9 @@ class YFinanceProvider(LiveMarketDataProvider):
     """Normalize yfinance responses without exposing pandas to callers."""
 
     name = "yfinance"
+
+    def supports_instrument(self, instrument):
+        return not is_nigerian(instrument)
 
     async def historical_candles(self, instrument, start, end, interval):
         try:
