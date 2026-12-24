@@ -25,11 +25,14 @@ def _provider_symbols(symbol: str, tv_symbol: str, market: str) -> dict[str, str
         yfinance_symbol = symbol
     tiingo_symbol = symbol.replace(".", "-")
     massive_symbol = symbol.replace(".", "-")
+    kobo_symbol = symbol[:-3] if market == "nigeria" and symbol.endswith(".LG") else symbol
     return {
         "tradingview": tv_symbol,
         "yfinance": yfinance_symbol,
         "massive": massive_symbol,
         "tiingo": tiingo_symbol,
+        "kobo": kobo_symbol,
+        "twelve_data": symbol,
     }
 
 
