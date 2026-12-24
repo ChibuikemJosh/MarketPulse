@@ -2,13 +2,13 @@
 
 ## Runtime
 
-Run from the repository root with Python 3.10+ and Redis available. Install `requirement.txt`, set a non-empty `SECRET_KEY`, then start `uvicorn app.main:app --reload`. The default database is SQLite at `marketpulse.db`; `DB_PATH` selects the SQLite file. `DATABASE_URL` is defined in configuration but the inspected repositories use the SQLite connection helper, so do not assume it switches persistence to another engine.
+Run from the repository root with Python 3.10+ and Redis available. Install `requirement.txt`, set a non-empty `SECRET_KEY`, then start `uvicorn app.main:app --reload`. Persistence currently uses SQLite through `DB_PATH`; despite being present in configuration, `DATABASE_URL` is not yet wired to the repositories. PostgreSQL support and schema migrations are planned and must be verified before setting the deployed app to PostgreSQL.
 
 ## Configuration
 
-Settings are read from environment variables in `app/core/config.py`. `app/main.py` attempts to load `app/.env` with override enabled. Supported settings include `REDIS_URL`, `DB_PATH`, `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `SESSION_SAME_SITE`, `SESSION_MAX_AGE`, Google OAuth credentials/redirect URI, and provider API keys (`FINNHUB_API_KEY`, `ALPHA_VANTAGE_API_KEY`, `MASSIVE_API_KEY`/`POLYGON_API_KEY`, `TIINGO_API_KEY`). Never put real credentials in source control. For production, supply a strong secret and set secure cookie behavior behind HTTPS.
+Settings are read from environment variables in `app/core/config.py`. `app/main.py` attempts to load `app/.env` with override enabled. Supported settings include `REDIS_URL`, `DATABASE_URL` (not currently used by persistence), `DB_PATH`, `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `SESSION_SAME_SITE`, `SESSION_MAX_AGE`, Google OAuth credentials/redirect URI, and provider API keys (`FINNHUB_API_KEY`, `ALPHA_VANTAGE_API_KEY`, `MASSIVE_API_KEY`/`POLYGON_API_KEY`, `TIINGO_API_KEY`). Never put real credentials in source control. For production, supply a strong secret and set secure cookie behavior behind HTTPS.
 
-Provider flags, timeouts, retries, rate limits, and cache lifetimes are configured in this module. TradingView and yfinance are enabled by default in the current configuration; Massive and Tiingo are enabled when their keys are present. Actual availability and permitted use are provider-specific.
+Provider flags, timeouts, retries, rate limits, and cache lifetimes are configured in this module. TradingView and yfinance are enabled by default in the current configuration; Massive and Tiingo are enabled when their keys are present. TradingView uses a direct HTTPX request to a TradingView scanner endpoint in `providers/tradingview.py`; it returns snapshot quotes only, not historical candles. This endpoint is unofficial/undocumented and its continued availability, response schema, and permitted use have not been established by this repository. Treat it as unverified until adapter tests and live checks pass.
 
 ## Data lifecycle
 

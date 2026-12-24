@@ -12,11 +12,11 @@ flowchart TD
   FastAPI --> SQLite[(SQLite: users, watchlists, clicks)]
   FastAPI --> Redis[(Redis: cached market data and click queue)]
   FastAPI --> Orchestrator[Market data orchestrator]
-  Orchestrator --> Providers[TradingView / yfinance / Massive / Tiingo]
+  Orchestrator --> Providers[TradingView HTTPX screener / yfinance / Massive / Tiingo]
   FastAPI --> Finnhub[Finnhub news integration]
 ```
 
-The diagram reflects code wiring, not guaranteed provider availability. Provider configuration and coverage vary. `app/services/market_data` contains normalized instrument and candle models, chart configuration, provider adapters, orchestration, and graph transforms. Repositories under `app/database/repositories` hold direct SQLite access. Authentication is session-cookie based.
+The diagram reflects code wiring, not guaranteed provider availability. The TradingView adapter posts to an undocumented scanner endpoint for snapshot quotes; it does not supply historical candles, and endpoint reliability is unverified. Provider configuration and coverage vary. `app/services/market_data` contains normalized instrument and candle models, chart configuration, provider adapters, orchestration, and graph transforms. Repositories under `app/database/repositories` currently use SQLite-specific SQL. `DATABASE_URL` is not yet used. Authentication is session-cookie based.
 
 ## Persistence and boundaries
 
