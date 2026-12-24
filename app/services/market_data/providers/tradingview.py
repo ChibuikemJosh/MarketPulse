@@ -1,28 +1,50 @@
 """TradingView screener adapter for configured market snapshots."""
 
-import asyncio
 import logging
 from datetime import date
 
-from tradingview_screener import Query
+import httpx
 
 from app.services.market_data.base import MarketDataProvider
 from app.services.market_data.models import Candle, Instrument, ProviderFailure, Quote
 
 logger = logging.getLogger(__name__)
 
+_SCANNER_URL = "https://tradingview.com{market}/scan"
+_COLUMNS = ["name", "open", "high", "low", "close", "volume", "change", "change_abs"]
+_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+    "Origin": "https://tradingview.com",
+    "Referer": "https://tradingview.com",
+}
 
-def _scan(market: str, ticker: str):
-    """Run the blocking TradingView scanner query."""
-    _, frame = (
-        Query()
-        .set_markets(market)
-        .select("name", "open", "high", "low", "close", "volume", "change", "change_abs")
-        .limit(5000)
-        .get_scanner_data()
-    )
-    matches = frame[frame["name"] == ticker]
-    return matches.iloc[-1] if not matches.empty else None
+
+async def _scan(market: str, ticker: str) -> dict | None:
+    """Query the TradingView scanner endpoint directly for a specific ticker."""
+    payload = {
+        "filter": [{"left": "name", "operation": "equal", "right": ticker}],
+        "options": {"lang": "en"},
+        "symbols": {"query": {"types": []}, "tickers": []},
+        "columns": _COLUMNS,
+        "range": [0, 50],
+    }
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        response = await client.post(
+            _SCANNER_URL.format(market=market),
+            json=payload,
+            headers=_HEADERS,
+        )
+        response.raise_for_status()
+        data = response.json().get("data", [])
+
+    # Match exact ticker name (since 'equal' can match prefixes on some exchanges)
+    matches = [
+        dict(zip(_COLUMNS, item["d"]))
+        for item in data
+        if item.get("d") and item["d"][0] == ticker
+    ]
+    return matches[-1] if matches else None
 
 
 class TradingViewProvider(MarketDataProvider):
@@ -31,7 +53,12 @@ class TradingViewProvider(MarketDataProvider):
     name = "tradingview"
 
     async def historical_candles(self, instrument: Instrument, start: date, end: date, interval: str):
-        return ProviderFailure(self.name, "historical_candles", "Screener does not provide historical candle downloads", retryable=False)
+        return ProviderFailure(
+            self.name,
+            "historical_candles",
+            "Screener does not provide historical candle downloads",
+            retryable=False,
+        )
 
     async def quote(self, instrument: Instrument):
         market = instrument.market or _market_from_exchange(instrument.exchange)
@@ -39,7 +66,7 @@ class TradingViewProvider(MarketDataProvider):
         if not market:
             return ProviderFailure(self.name, "quote", "No TradingView market mapping", retryable=False)
         try:
-            row = await asyncio.to_thread(_scan, market, ticker)
+            row = await _scan(market, ticker)
             if row is None:
                 return ProviderFailure(self.name, "quote", "Symbol was not returned by screener", retryable=False)
             close = _number(row.get("close"))
@@ -62,7 +89,7 @@ class TradingViewProvider(MarketDataProvider):
 
 
 def _number(value) -> float | None:
-    """Convert pandas/numeric values while preserving missing data."""
+    """Convert numeric values while preserving missing data."""
     try:
         number = float(value)
         return number if number == number else None

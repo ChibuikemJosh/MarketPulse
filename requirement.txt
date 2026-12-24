@@ -11,7 +11,6 @@ itsdangerous
 
 # Financial Data & APIs
 yfinance
-tradingview-screener==3.2.2
 finnhub-python
 google-generativeai
 
