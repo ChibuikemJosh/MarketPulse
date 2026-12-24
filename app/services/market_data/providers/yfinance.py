@@ -98,7 +98,7 @@ class YFinanceProvider(LiveMarketDataProvider):
             close = float(row["Close"])
             previous_close = float(rows.iloc[-2]["Close"]) if len(rows) > 1 else None
             change = close - previous_close if previous_close is not None else None
-            change_percent = (change / previous_close * 100) if previous_close else None
+            change_percent = (change / previous_close * 100) if previous_close and change else None
             timestamp = _as_datetime(rows.index[-1])
 
             return Quote(
