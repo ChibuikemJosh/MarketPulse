@@ -84,7 +84,7 @@ class YFinanceProvider(LiveMarketDataProvider):
     async def quote(self, instrument):
         return await self.live_quote(instrument)
 
-    async def live_quote(self, instrument):
+    async def live_quote(self, instrument, as_of=None):
         try:
             frame = await asyncio.to_thread(_quote, instrument.provider_symbol(self.name))
             if frame.empty:
