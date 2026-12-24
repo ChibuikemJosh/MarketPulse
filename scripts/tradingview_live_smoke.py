@@ -76,7 +76,7 @@ async def _check_market(market: str, instrument) -> tuple[bool, bool]:
         and adapter_price is not None
         and adapter_price > 0
         and math.isclose(adapter_price, scanner_price, rel_tol=1e-6, abs_tol=1e-8)
-    )
+    ) if scanner_price else None
     if scanner_change is not None:
         adapter_ok = adapter_ok and quote.change is not None and math.isclose(
             quote.change, scanner_change, rel_tol=1e-6, abs_tol=1e-8
@@ -100,7 +100,7 @@ async def _check_market(market: str, instrument) -> tuple[bool, bool]:
             f"ADAPTER FAIL {market}/{instrument.symbol}: "
             f"adapter price={quote.price!r}, direct scanner close={scanner_price!r}"
         )
-    return scanner_ok, adapter_ok
+    return scanner_ok, adapter_ok if adapter_ok is not None else False
 
 
 async def _check_optional_provider(label: str, provider, instrument) -> bool:
