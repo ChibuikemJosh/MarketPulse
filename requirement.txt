@@ -5,14 +5,13 @@ jinja2
 python-multipart
 python-dotenv
 werkzeug
-dotenv
 pytest
 pytest-asyncio
 itsdangerous
 
 # Financial Data & APIs
 yfinance
-tradingview-screener
+tradingview-screener==3.2.2
 finnhub-python
 google-generativeai
 
