@@ -10,7 +10,7 @@ from app.services.market_data.models import Candle, Instrument, ProviderFailure,
 
 logger = logging.getLogger(__name__)
 
-_SCANNER_URL = "https://tradingview.com{market}/scan"
+_SCANNER_URL = "https://tradingview.com/{market}/scan"
 _COLUMNS = ["name", "open", "high", "low", "close", "volume", "change", "change_abs"]
 _HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
