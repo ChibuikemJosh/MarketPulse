@@ -29,10 +29,11 @@ def test_quote_normalization_rejects_invalid_prices_and_recalculates_change():
 
 
 def test_quote_normalization_preserves_unavailable_change():
-    quote = normalize_quote(Quote("AAPL", price=110))
+    quote = normalize_quote(Quote("AAPL", price=110, open=108))
     assert quote is not None
     assert quote.change is None
     assert quote.change_percent is None
+    assert quote.open == 108
 
 
 def test_graph_reducer_supports_line_and_candle_points():
