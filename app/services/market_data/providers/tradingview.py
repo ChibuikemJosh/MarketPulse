@@ -10,12 +10,12 @@ from app.services.market_data.models import Candle, Instrument, ProviderFailure,
 
 logger = logging.getLogger(__name__)
 
-_SCANNER_URL = "https://tradingview.com/{market}/scan"
+_SCANNER_URL = "https://scanner.tradingview.com/{market}/scan"
 _COLUMNS = ["name", "open", "high", "low", "close", "volume", "change", "change_abs"]
 _HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-    "Origin": "https://tradingview.com",
-    "Referer": "https://tradingview.com",
+    "Origin": "https://www.tradingview.com",
+    "Referer": "https://www.tradingview.com/",
 }
 
 
@@ -62,7 +62,7 @@ class TradingViewProvider(MarketDataProvider):
 
     async def quote(self, instrument: Instrument):
         market = instrument.market or _market_from_exchange(instrument.exchange)
-        ticker = instrument.provider_symbol(self.name)
+        ticker = instrument.provider_symbol(self.name).rsplit(":", 1)[-1]
         if not market:
             return ProviderFailure(self.name, "quote", "No TradingView market mapping", retryable=False)
         try:

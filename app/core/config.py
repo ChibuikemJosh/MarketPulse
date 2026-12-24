@@ -33,10 +33,14 @@ FINNHUB_API_KEY = getenv("FINNHUB_API_KEY") or ""
 GEMINI_API_KEY = getenv("GEMINI_API_KEY") or ""
 MASSIVE_API_KEY = getenv("MASSIVE_API_KEY") or getenv("POLYGON_API_KEY") or ""
 TIINGO_API_KEY = getenv("TIINGO_API_KEY") or ""
+KOBO_API_KEY = getenv("KOBO_API_KEY") or ""
+TWELVE_DATA_API_KEY = getenv("TWELVE_DATA_API_KEY") or ""
 
 PROVIDER_ENABLED = {
     "tradingview": True,
     "yfinance": True,
+    "kobo": bool(KOBO_API_KEY),
+    "twelve_data": bool(TWELVE_DATA_API_KEY),
     "massive": bool(MASSIVE_API_KEY),
     "tiingo": bool(TIINGO_API_KEY),
 }
@@ -46,8 +50,12 @@ PROVIDER_CACHE_TTL_SECONDS = 300
 PROVIDER_CIRCUIT_BREAKER_SECONDS = 30
 PROVIDER_RATE_LIMITS = {
     "alpha_vantage_daily": 25,
+    "kobo_monthly": 3000,
     "massive_per_minute": 5,
+    "twelve_data_per_minute": 8,
+    "twelve_data_daily": 780,
 }
+PROVIDER_RATE_LIMIT_COOLDOWN_SECONDS = 60
 ALPHAVANTAGE_RATE_LIMIT_TTL_SECONDS = 86400
 
 HISTORICAL_CACHE_TTL_SECONDS = 3600

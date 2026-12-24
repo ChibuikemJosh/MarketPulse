@@ -31,6 +31,17 @@ def _cached_candle(item: dict) -> Candle:
     )
 
 
+def _failure_cooldown(failure: ProviderFailure) -> int:
+    if failure.status_code == 429:
+        return max(config.PROVIDER_RATE_LIMIT_COOLDOWN_SECONDS, config.PROVIDER_CIRCUIT_BREAKER_SECONDS)
+    return config.PROVIDER_CIRCUIT_BREAKER_SECONDS
+
+
+def _supports_instrument(provider: MarketDataProvider, instrument: Instrument) -> bool:
+    supports = getattr(provider, "supports_instrument", None)
+    return supports(instrument) if supports is not None else True
+
+
 def _cached_quote(item: dict) -> Quote:
     """Restore a cached quote timestamp to the model's datetime type."""
     as_of = item.get("as_of")
@@ -44,6 +55,7 @@ def _cached_quote(item: dict) -> Quote:
         change_percent=item.get("change_percent"),
         volume=item.get("volume"),
         as_of=as_of,
+        open=item.get("open"),
     )
 
 
@@ -60,12 +72,14 @@ class MarketDataOrchestrator:
 
     def _record_failure(self, provider: MarketDataProvider, failure: ProviderFailure) -> None:
         if failure.retryable:
-            self._open_until[provider.name] = time.monotonic() + config.PROVIDER_CIRCUIT_BREAKER_SECONDS
+            self._open_until[provider.name] = time.monotonic() + _failure_cooldown(failure)
 
     async def historical_candles(self, instrument: Instrument, start: date, end: date, interval: str) -> list[Candle] | ProviderFailure:
         """Fetch candles using the configured provider fallback order."""
         failures: list[ProviderFailure] = []
         for provider in self.providers:
+            if not _supports_instrument(provider, instrument):
+                continue
             if not self._available(provider) or await self._is_open(provider, "historical_candles"):
                 continue
             cache_key = self._cache_key("candles", instrument, provider.name, interval, start.isoformat(), end.isoformat())
@@ -92,6 +106,8 @@ class MarketDataOrchestrator:
         """Fetch a quote using the configured provider fallback order."""
         failures: list[ProviderFailure] = []
         for provider in self.providers:
+            if not _supports_instrument(provider, instrument):
+                continue
             if not self._available(provider) or await self._is_open(provider, "quote"):
                 continue
             cache_key = self._cache_key("quote", instrument, provider.name)
@@ -130,7 +146,7 @@ class MarketDataOrchestrator:
                 if isinstance(result, ProviderFailure):
                     last_failure = result
 
-                    if not result.retryable:
+                    if not result.retryable or result.status_code == 429:
                         return result
                 else:
                     return result
@@ -147,7 +163,7 @@ class MarketDataOrchestrator:
         self._record_failure(provider, failure)
         if self.redis and failure.retryable:
             try:
-                await self.redis.mark_provider_failure(provider.name, operation)
+                await self.redis.mark_provider_failure(provider.name, operation, ttl=_failure_cooldown(failure))
                 await self.redis.set_market_failure(operation, instrument_id, provider.name, {"provider": provider.name, "operation": operation, "error": failure.message, "is_stale": True}, 60, interval, start, end)
             except Exception:
                 logger.warning("Could not update provider circuit state", exc_info=True)

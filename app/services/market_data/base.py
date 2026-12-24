@@ -11,6 +11,10 @@ class MarketDataProvider(ABC):
 
     name: str
 
+    def supports_instrument(self, instrument: Instrument) -> bool:
+        """Return whether this provider belongs in the instrument's fallback chain."""
+        return True
+
     @abstractmethod
     async def historical_candles(
         self,

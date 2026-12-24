@@ -8,7 +8,7 @@ The API is served by FastAPI. Interactive OpenAPI is available at `/docs` while 
 | `GET /api/search?q=...` | Public/optional session | Search suggestions from configured/fallback instruments; shape is returned by `search_symbols`. |
 | `GET /api/market-updates` or `/api/dashboard-updates?offset=0&limit=15` | Public | `{"stocks":[...]}`; limit 1–100, offset >= 0. |
 | `GET /api/chart-config` | Public | Chart range keys with default and allowed intervals. |
-| `GET /api/quote?symbol=...` | Public | Success: `status`, canonical `symbol`, normalized `quote`; provider failure: `status:error`, `error`, `symbol`. |
+| `GET /api/quote?symbol=...` | Public | Success: `status`, canonical `symbol`, normalized `quote` (available fields include price, open, previous close, change, change percent, volume, and timestamp); provider failure: `status:error`, `error`, `symbol`. |
 | `GET /api/candles/{instrument_id}?range=1y&interval=...&start=...&end=...` | Public | Normalized OHLCV points under `provider_data`; error envelope on provider failure. A compatibility alias `/candles/{instrument_id}` exists. |
 | `GET /api/graph/{instrument_id}?mode=line&range=1y&interval=...` | Public | `mode` is `line` or `candle`; response includes range/interval metadata and points, or provider error. |
 | `GET /api/news/market?offset=0` | Public | Paginated market news object from news service. |

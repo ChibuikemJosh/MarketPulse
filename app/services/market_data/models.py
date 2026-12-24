@@ -61,6 +61,7 @@ class Quote:
     change_percent: float | None = None
     volume: float | None = None
     as_of: datetime | None = None
+    open: float | None = None
 
 
 def is_usable_price(value: Any) -> bool:
@@ -102,6 +103,7 @@ def normalize_quote(quote: Quote) -> Quote | None:
         change_percent=change_percent,
         volume=quote.volume,
         as_of=quote.as_of,
+        open=quote.open,
     )
 
 

@@ -12,7 +12,10 @@ flowchart TD
   FastAPI --> SQLite[(SQLite: users, watchlists, clicks)]
   FastAPI --> Redis[(Redis: cached market data and click queue)]
   FastAPI --> Orchestrator[Market data orchestrator]
-  Orchestrator --> Providers[TradingView HTTPX screener / yfinance / Massive / Tiingo]
+  Orchestrator --> Providers[TradingView / scope-specific fallback providers]
+  Providers --> NG[NGX: Kobo Terminal]
+  Providers --> US[US: yfinance / Twelve Data / Massive]
+  Providers --> Global[Other global: yfinance / Twelve Data / Tiingo]
   FastAPI --> Finnhub[Finnhub news integration]
 ```
 
