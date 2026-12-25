@@ -2,7 +2,7 @@
 
 import logging
 import math
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from app.cache.redis import RedisService
 from app.database.repositories.clicks import get_clicks_since
@@ -17,7 +17,11 @@ def _calculate_weights(rows: list[tuple[str, str]], now: datetime) -> dict[str, 
     weights: dict[str, float] = {}
     for symbol, timestamp in rows:
         try:
-            clicked_at = datetime.strptime(timestamp, "%Y-%m-%d %H:%M:%S")
+            clicked_at = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+            if clicked_at.tzinfo is None:
+                clicked_at = clicked_at.replace(tzinfo=timezone.utc)
+            if now.tzinfo is None:
+                now = now.replace(tzinfo=timezone.utc)
             days_old = max(0.0, (now - clicked_at).total_seconds() / 86400)
             weights[symbol] = weights.get(symbol, 0.0) + DECAY_RATE**days_old
         except (TypeError, ValueError):
@@ -52,7 +56,7 @@ async def load_user_weights(user_id: str | int | None, redis: RedisService) -> d
         if cached:
             return cached
         since = datetime.now() - timedelta(days=LOOKBACK_DAYS)
-        weights = _calculate_weights(get_clicks_since(since, user_key), datetime.now())
+        weights = _calculate_weights(get_clicks_since(since, user_key), datetime.now(timezone.utc))
         normalized = _normalize(weights)
         for symbol, weight in normalized.items():
             await redis.set_user_weight(user_key, symbol, weight)
@@ -75,7 +79,7 @@ async def load_global_weights(redis: RedisService) -> dict[str, float]:
         cached = await redis.get_global_weights()
         if cached:
             return cached
-        now = datetime.now()
+        now = datetime.now(timezone.utc)
         since = now - timedelta(days=LOOKBACK_DAYS)
         weights = _normalize(_calculate_weights(get_clicks_since(since), now))
         await redis.set_global_weights(weights)

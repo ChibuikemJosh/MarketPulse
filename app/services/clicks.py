@@ -2,7 +2,7 @@
 
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.cache.redis import RedisService
 from app.core.constants import CLICK_BATCH_SIZE
@@ -31,7 +31,7 @@ async def record_click(symbol: str, user_id: str | int | None, redis: RedisServi
         payload = json.dumps({
             "symbol": normalized_symbol,
             "user_id": str(user_id) if user_id is not None else None,
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
         })
         await redis.push_click_to_queue(payload)
         if await redis.redis.llen(redis.KEY_CLICK_QUEUE) >= CLICK_BATCH_SIZE:
@@ -59,10 +59,13 @@ async def flush_click_queue(redis: RedisService) -> int:
                 break
             try:
                 item = json.loads(payload)
+                timestamp = datetime.fromisoformat(item["timestamp"].replace("Z", "+00:00"))
+                if timestamp.tzinfo is None:
+                    timestamp = timestamp.replace(tzinfo=timezone.utc)
                 records.append(ClickRecord(
                     symbol=item["symbol"],
                     user_id=item.get("user_id"),
-                    timestamp=datetime.strptime(item["timestamp"], "%Y-%m-%d %H:%M:%S"),
+                    timestamp=timestamp,
                 ))
             except (KeyError, TypeError, ValueError, json.JSONDecodeError):
                 logger.warning("Skipping malformed click queue item")
