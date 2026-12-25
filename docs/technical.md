@@ -12,6 +12,10 @@ Provider flags, timeouts, retries, rate limits, and cache lifetimes are configur
 
 Run `python scripts/tradingview_live_smoke.py` from the repository root for an opt-in live check. It uses configured instruments and checks Kobo/Twelve Data only when their API keys are set; live calls consume provider quota.
 
+## Render database migrations
+
+When deploying to Render, set the web service's pre-deploy command to `alembic upgrade head`. This applies pending schema migrations against the service's `DATABASE_URL` before the new application version receives traffic. For a database that is already deployed without tables, run `alembic upgrade head` once from the Render Shell for that web service, then redeploy or restart the app. Verify with `alembic current`; it should report the latest migration revision. Do not run `Base.metadata.create_all()` or point this command at a production database unless that is the intended `DATABASE_URL`.
+
 ## Data lifecycle
 
 At startup, `init_db()` checks database connectivity only. Alembic owns schema changes; apply migrations explicitly before launching a fresh environment. The initial revision creates users, watchlists, and clicks. Market data and trending state are served through Redis and market-data services. Click interactions are queued through Redis and flushed during shutdown. External-provider errors are modeled by the market-data layer; quote and candle endpoints return a JSON error envelope when a provider failure is represented there. Inspect provider integration before assuming exact freshness, completeness, or service guarantees.
