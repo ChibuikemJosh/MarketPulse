@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.security import hash_password, safe_next_path, verify_password
+from app.core.security import get_current_user, hash_password, safe_next_path, verify_password
 from app.main import app
 
 
@@ -21,6 +21,18 @@ def test_redirect_paths_are_internal_only():
     assert safe_next_path("/watchlist") == "/watchlist"
     assert safe_next_path("https://evil.example") == "/"
     assert safe_next_path("//evil.example") == "/"
+
+
+def test_anonymous_session_does_not_query_user_repository(monkeypatch):
+    from starlette.requests import Request
+
+    def unexpected_user_lookup(_):
+        raise AssertionError("anonymous sessions must not query users")
+
+    monkeypatch.setattr("app.core.security.get_user_by_id", unexpected_user_lookup)
+    request = Request({"type": "http", "headers": [], "session": {}})
+
+    assert get_current_user(request) is None
 
 
 def test_auth_pages_render_and_watchlist_requires_session():

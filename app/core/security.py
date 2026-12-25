@@ -67,7 +67,9 @@ def get_current_user(request: Request) -> CurrentUser | None:
     try:
         if provider and provider_id and provider!="local":
             return user_from_row(get_user_by_provider(provider, provider_id))
-        return user_from_row(get_user_by_id(user_id)) if user_id else None
+        if user_id is None:
+            return None
+        return user_from_row(get_user_by_id(user_id))
     except Exception:
         logger.error("Unable to resolve current session user", exc_info=True)
         return None
