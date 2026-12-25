@@ -31,3 +31,4 @@ redis
 #Database & Models
 sqlalchemy
 alembic
+psycopg[binary]
