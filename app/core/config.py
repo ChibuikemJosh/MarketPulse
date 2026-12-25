@@ -16,7 +16,6 @@ if not getenv("SECRET_KEY") and not getenv("REDIS_URL") and "pytest" not in sys.
 REDIS_URL = getenv("REDIS_URL") or "redis://localhost:6379"
 
 DATABASE_URL = getenv("DATABASE_URL") or "sqlite:///./marketpulse.db"
-DB_PATH = getenv("DB_PATH") or "marketpulse.db"
 
 SECRET_KEY = getenv("SECRET_KEY") or ""
 
