@@ -1,6 +1,6 @@
 # MarketPulse
 
-MarketPulse is a market-data and portfolio-oriented web application. The current implementation uses Python's FastAPI, server-rendered Jinja templates, SQLite for accounts and watchlists, and Redis for market caching and click-event queuing. Its current scope is market discovery, quote/chart views, news, account sessions, and personal watchlists.
+MarketPulse is a market-data and portfolio-oriented web application. The current implementation uses Python's FastAPI, server-rendered Jinja templates, SQLAlchemy persistence configured by `DATABASE_URL`, and Redis for market caching and click-event queuing. SQLite remains the local default; PostgreSQL is supported for deployment. Its current scope is market discovery, quote/chart views, news, account sessions, and personal watchlists.
 
 This README describes the `main` branch. See [docs](docs/README.md) for architecture, implementation, API, frontend, version-control, delivery, and roadmap documentation.
 
@@ -32,7 +32,7 @@ $env:SECRET_KEY = "replace-with-a-random-local-secret"
 uvicorn app.main:app --reload
 ```
 
-Start Redis separately before launching the app. The application initializes its SQLite tables on startup; the default database path is `marketpulse.db` in the working directory. Configure `REDIS_URL` and, as needed, `DB_PATH`, `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `SESSION_SAME_SITE`, `SESSION_MAX_AGE`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `FINNHUB_API_KEY`, `ALPHA_VANTAGE_API_KEY`, `MASSIVE_API_KEY` (or `POLYGON_API_KEY`), and `TIINGO_API_KEY` in the environment. Do not commit secrets. See [configuration notes](docs/technical.md#configuration).
+Start Redis separately before launching the app. Configure `DATABASE_URL` to select the database; if it is omitted, local development uses `sqlite:///./marketpulse.db`. Set `DATABASE_URL` to the PostgreSQL connection URL before running `alembic upgrade head` against a new, empty PostgreSQL database. The initial migration creates the schema but does not import data from SQLite. Configure `REDIS_URL`, `SECRET_KEY`, `SESSION_COOKIE_SECURE`, `SESSION_SAME_SITE`, `SESSION_MAX_AGE`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `FINNHUB_API_KEY`, `ALPHA_VANTAGE_API_KEY`, `MASSIVE_API_KEY` (or `POLYGON_API_KEY`), and `TIINGO_API_KEY` as needed. Do not commit secrets. See [configuration notes](docs/technical.md#configuration).
 
 Open `http://localhost:8000/`. FastAPI's interactive API schema is at `/docs`; the basic liveness endpoint is `/health`.
 
