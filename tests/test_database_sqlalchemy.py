@@ -30,8 +30,12 @@ def isolated_database(monkeypatch):
 
 def test_user_create_and_lookup_round_trip(isolated_database):
     user_id = create_local_user("test_user", "hashed-password", "user@example.test")
-    assert get_user_by_id(user_id)["username"] == "test_user"
-    assert get_user_by_username("test_user")["email"] == "user@example.test"
+    user_by_id = get_user_by_id(user_id)
+    user_by_username = get_user_by_username("test_user")
+    assert user_by_id is not None
+    assert user_by_username is not None
+    assert user_by_id["username"] == "test_user"
+    assert user_by_username["email"] == "user@example.test"
 
 
 def test_watchlist_crud_and_duplicate_conflict(isolated_database):
