@@ -1,21 +1,44 @@
-# Database connection module for the MarketPulse application.
+"""SQLAlchemy database engine and session helpers."""
 
-import sqlite3
 from contextlib import contextmanager
-from app.core.config import DB_PATH
+from typing import Any
+
+from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.config import DATABASE_URL
 
 
-def get_db_connection() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    
-    return conn
+def _normalize_database_url(url: str) -> str:
+    """Normalize common hosted PostgreSQL URLs for SQLAlchemy's psycopg driver."""
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url.removeprefix("postgres://")
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url.removeprefix("postgresql://")
+    return url
+
+
+def build_engine(database_url: str = DATABASE_URL) -> Engine:
+    options: dict[str, Any] = {"pool_pre_ping": True}
+    if database_url.startswith(("sqlite:", "sqlite+")):
+        options["connect_args"] = {"check_same_thread": False}
+    return create_engine(_normalize_database_url(database_url), **options)
+
+
+engine = build_engine()
+SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+
 
 @contextmanager
 def db_session():
-    """A convenient context manager to automatically close connections after use."""
-    conn = get_db_connection()
+    """Yield a SQLAlchemy session and roll back failed work."""
+    session: Session = SessionLocal()
     try:
-        yield conn
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
     finally:
-        conn.close()
+        session.close()
